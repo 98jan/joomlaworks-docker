@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 # Joomla 3.x UTD (https://github.com/joomlaworks/joomla-3.x), Version 3.19
 
-ARG PHP_VERSION=8.4
+ARG PHP_VERSION=7.4
 
 ############################
 # Stage 1: Quellcode holen
 ############################
-FROM alpine:3.22 AS source
+FROM alpine:3.25 AS source
 
 ARG JOOMLA_VERSION=3.19
 # Commit des Tags v3.19 – schützt vor nachträglich verschobenen Tags
