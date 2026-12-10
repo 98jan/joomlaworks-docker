@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 # Joomla 3.x UTD (https://github.com/joomlaworks/joomla-3.x), Version 3.19
+# Läuft mit PHP 7.4 (Projekt-Baseline) bis 8.5. Standard hier: 7.4
 
 ARG PHP_VERSION=7.4
 
@@ -30,14 +31,33 @@ RUN git clone --depth 1 --branch "v${JOOMLA_VERSION}" \
 ############################
 FROM php:${PHP_VERSION}-apache
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+ARG PHP_VERSION
+ARG DEBIAN_FRONTEND=noninteractive
+
+# Die php:7.4-Images basieren auf Debian 11 (bullseye), dessen Support
+# im August 2026 ausgelaufen ist. Sobald deb.debian.org bullseye nicht mehr
+# ausliefert, schlägt "apt-get update" fehl – dann auf archive.debian.org
+# umstellen. Bei neueren Basis-Images (PHP 8.x) greift der Fallback nicht.
+# gd-Optionen --with-freetype/--with-jpeg/--with-webp gelten ab PHP 7.4.
+RUN set -eux; \
+    if ! apt-get update; then \
+      . /etc/os-release; \
+      echo "apt-get update fehlgeschlagen – stelle ${VERSION_CODENAME} auf archive.debian.org um"; \
+      rm -f /etc/apt/sources.list.d/debian.sources; \
+      { \
+        echo "deb http://archive.debian.org/debian ${VERSION_CODENAME} main"; \
+        echo "deb http://archive.debian.org/debian ${VERSION_CODENAME}-updates main"; \
+      } > /etc/apt/sources.list; \
+      echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive; \
+      apt-get update; \
+    fi; \
+    apt-get install -y --no-install-recommends \
         libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev \
-        libzip-dev libicu-dev \
- && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
- && docker-php-ext-install -j"$(nproc)" gd mysqli pdo_mysql zip intl opcache \
- && a2enmod rewrite headers expires remoteip \
- && apt-get purge -y --auto-remove \
- && rm -rf /var/lib/apt/lists/*
+        libzip-dev libicu-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
+    docker-php-ext-install -j"$(nproc)" gd mysqli pdo_mysql zip intl opcache; \
+    a2enmod rewrite headers expires remoteip; \
+    rm -rf /var/lib/apt/lists/*
 
 # Produktive PHP-Einstellungen
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
@@ -72,6 +92,7 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 LABEL org.opencontainers.image.title="Joomla 3.x UTD" \
       org.opencontainers.image.version="3.19" \
+      org.opencontainers.image.description="Joomla 3.x UTD 3.19 auf PHP ${PHP_VERSION} (Apache)" \
       org.opencontainers.image.source="https://github.com/joomlaworks/joomla-3.x"
 
 VOLUME /var/www/html
