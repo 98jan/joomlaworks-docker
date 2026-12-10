@@ -6,7 +6,7 @@ ARG PHP_VERSION=7.4
 ############################
 # Stage 1: Quellcode holen
 ############################
-FROM alpine:3.25 AS source
+FROM alpine:3.22 AS source
 
 ARG JOOMLA_VERSION=3.19
 # Commit des Tags v3.19 – schützt vor nachträglich verschobenen Tags
